@@ -343,6 +343,13 @@ fn conversion_worker(
         );
 
         let mut cmd = Command::new(&ffmpeg_bin);
+        #[cfg(target_os = "windows")]
+        {
+            use std::os::windows::process::CommandExt;
+
+            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+            cmd.creation_flags(CREATE_NO_WINDOW);
+        }
         cmd.args([
             "-hide_banner",
             "-nostdin",

@@ -1,6 +1,6 @@
 [package]
 name = "sonveil"
-version = "0.1.1"
+version = "0.1.2"
 description = "Sonveil (揭声) - 本地批量提取视频首条音轨为 MP3"
 authors = ["Sonveil"]
 edition = "2021"
