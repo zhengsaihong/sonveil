@@ -38,6 +38,7 @@
 1. 前往本仓库右侧的 **[Releases](https://github.com/zhengsaihong/sonveil/releases)** 页面下载对应系统安装包：
    - **macOS (Apple Silicon / M 系列芯片)**：`Sonveil_<version>_aarch64.dmg`
    - **Windows (64 位)**：`Sonveil_<version>_x64-setup.exe` 或 `.msi`
+   - Windows 请先运行安装包，再从开始菜单启动 Sonveil。电脑缺少 Microsoft Edge WebView2 运行时时，安装器会联网下载并安装。
 2. 打开 **Sonveil · 揭声**，点击「选择」挑中有视频的文件夹。
 3. 确认列表中的待转换视频后，点击「开始提取」，转换结果会自动保存在该文件夹下的 `audio/` 子目录中。
 

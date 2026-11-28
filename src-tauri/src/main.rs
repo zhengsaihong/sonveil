@@ -505,6 +505,41 @@ fn scan_videos(folder: String) -> Result<Vec<VideoItem>, String> {
 }
 
 #[tauri::command]
+fn open_audio_folder(folder: String) -> Result<(), String> {
+    let audio_dir = PathBuf::from(&folder).join("audio");
+    if !audio_dir.is_dir() {
+        return Err("audio 目录尚未生成".to_string());
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        Command::new("explorer")
+            .arg(&audio_dir)
+            .spawn()
+            .map_err(|e| format!("打开 audio 目录失败: {e}"))?;
+        return Ok(());
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        Command::new("open")
+            .arg(&audio_dir)
+            .spawn()
+            .map_err(|e| format!("打开 audio 目录失败: {e}"))?;
+        return Ok(());
+    }
+
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    {
+        Command::new("xdg-open")
+            .arg(&audio_dir)
+            .spawn()
+            .map_err(|e| format!("打开 audio 目录失败: {e}"))?;
+        Ok(())
+    }
+}
+
+#[tauri::command]
 fn stop_conversion(control: State<'_, Arc<ConversionControl>>) {
     control.stop_requested.store(true, Ordering::SeqCst);
     let mut jobs = lock_jobs(&control.jobs);
@@ -590,21 +625,74 @@ fn start_conversion(
     Ok(())
 }
 
+#[cfg(target_os = "windows")]
+fn show_startup_error_windows(message: &str) {
+    use std::ffi::OsStr;
+    use std::os::windows::ffi::OsStrExt;
+
+    #[link(name = "user32")]
+    extern "system" {
+        fn MessageBoxW(
+            hwnd: *mut core::ffi::c_void,
+            text: *const u16,
+            caption: *const u16,
+            utype: u32,
+        ) -> i32;
+    }
+
+    fn to_wide(s: &str) -> Vec<u16> {
+        OsStr::new(s).encode_wide().chain(std::iter::once(0)).collect()
+    }
+
+    let text = to_wide(message);
+    let caption = to_wide("Sonveil · 揭声启动异常");
+    unsafe {
+        // MB_OK | MB_ICONERROR = 0x00000010
+        MessageBoxW(std::ptr::null_mut(), text.as_ptr(), caption.as_ptr(), 0x00000010);
+    }
+}
+
+fn record_and_report_startup_error(err: &str) {
+    if let Ok(mut exe_path) = std::env::current_exe() {
+        exe_path.set_extension("startup-error.log");
+        let _ = fs::write(&exe_path, format!("{err}\n"));
+    }
+    #[cfg(target_os = "windows")]
+    show_startup_error_windows(err);
+    eprintln!("{err}");
+}
+
 fn main() {
+    std::panic::set_hook(Box::new(|info| {
+        record_and_report_startup_error(&format!("程序发生未捕获异常: {info}"));
+    }));
+
     let control = Arc::new(ConversionControl::default());
 
-    tauri::Builder::default()
+    let built = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(control)
         .invoke_handler(tauri::generate_handler![
             check_ffmpeg,
             pick_folder,
             scan_videos,
+            open_audio_folder,
             start_conversion,
             stop_conversion
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Sonveil");
+        .build(tauri::generate_context!());
+
+    let app = match built {
+        Ok(app) => app,
+        Err(e) => {
+            record_and_report_startup_error(&format!(
+                "初始化窗口或 WebView2 失败: {e}\n请确认已安装 Microsoft Edge WebView2 运行时（Evergreen Standalone Installer）。"
+            ));
+            return;
+        }
+    };
+
+    app.run(|_app_handle, _event| {});
 }
 
 #[cfg(test)]

@@ -19,6 +19,7 @@ const el = {
   startBtn: document.getElementById("start-btn"),
   stopBtn: document.getElementById("stop-btn"),
   refreshBtn: document.getElementById("refresh-btn"),
+  openAudioBtn: document.getElementById("open-audio-btn"),
   pendingCount: document.getElementById("pending-count"),
   doneCount: document.getElementById("done-count"),
   errorCount: document.getElementById("error-count"),
@@ -253,9 +254,11 @@ function renderHero() {
 
 function renderButtons() {
   const pendingCount = state.videos.filter((v) => !v.converted).length;
+  const doneCount = state.videos.filter((v) => v.converted).length;
   el.pickFolderBtn.disabled = state.running;
   el.folderPath.disabled = state.running;
   el.refreshBtn.disabled = state.running || !state.folder;
+  el.openAudioBtn.disabled = state.running || !state.folder || doneCount === 0;
   el.startBtn.disabled = state.running || !state.folder || !state.ffmpegAvailable || pendingCount === 0;
   el.stopBtn.disabled = !state.running;
 }
@@ -332,6 +335,15 @@ el.folderPath.addEventListener("click", pickFolder);
 el.refreshBtn.addEventListener("click", async () => {
   await checkFfmpeg();
   if (state.folder) await scanFolder(state.folder);
+});
+
+el.openAudioBtn.addEventListener("click", async () => {
+  if (!state.folder || state.running) return;
+  try {
+    await callInvoke("open_audio_folder", { folder: state.folder });
+  } catch (err) {
+    el.statusText.textContent = `打开 audio 目录失败：${err}`;
+  }
 });
 
 el.startBtn.addEventListener("click", async () => {

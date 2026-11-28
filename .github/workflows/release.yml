@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   build-macos-arm64:
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,16 +19,24 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
       - name: Install ffmpeg (macOS arm64)
         run: |
-          brew install ffmpeg
           mkdir -p src-tauri/binaries
-          cp "$(command -v ffmpeg)" src-tauri/binaries/ffmpeg-aarch64-apple-darwin
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/ffmpeg-darwin-arm64.gz \
+            --output "$RUNNER_TEMP/ffmpeg-darwin-arm64.gz"
+          echo "8923876afa8db5585022d7860ec7e589af192f441c56793971276d450ed3bbfa  $RUNNER_TEMP/ffmpeg-darwin-arm64.gz" | shasum -a 256 -c
+          gzip -dc "$RUNNER_TEMP/ffmpeg-darwin-arm64.gz" > src-tauri/binaries/ffmpeg-aarch64-apple-darwin
           chmod +x src-tauri/binaries/ffmpeg-aarch64-apple-darwin
+          src-tauri/binaries/ffmpeg-aarch64-apple-darwin -hide_banner -h encoder=libmp3lame
       - run: npm ci
       - run: npm run tauri build -- --target aarch64-apple-darwin
       - uses: softprops/action-gh-release@v2
         with:
+          fail_on_unmatched_files: true
           files: src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg
 
   build-windows-x64:
@@ -56,6 +64,7 @@ jobs:
       - run: npm run tauri build -- --target x86_64-pc-windows-msvc
       - uses: softprops/action-gh-release@v2
         with:
+          fail_on_unmatched_files: true
           files: |
             src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe
             src-tauri/target/x86_64-pc-windows-msvc/release/bundle/msi/*.msi
