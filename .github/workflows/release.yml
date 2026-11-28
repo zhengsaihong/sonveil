@@ -44,10 +44,14 @@ jobs:
       - name: Install ffmpeg (Windows x86_64)
         shell: pwsh
         run: |
-          winget install --id Gyan.FFmpeg -e --silent
-          $ff = (Get-Command ffmpeg.exe).Source
+          $zipPath = "$env:RUNNER_TEMP\ffmpeg.zip"
+          $extractDir = "$env:RUNNER_TEMP\ffmpeg_extract"
+          Invoke-WebRequest -Uri "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -OutFile $zipPath
+          Expand-Archive -Path $zipPath -DestinationPath $extractDir -Force
+          $ff = Get-ChildItem -Path $extractDir -Filter "ffmpeg.exe" -Recurse | Select-Object -First 1
+          if (-not $ff) { throw "ffmpeg.exe not found in archive" }
           New-Item -ItemType Directory -Force -Path src-tauri/binaries | Out-Null
-          Copy-Item $ff src-tauri/binaries/ffmpeg-x86_64-pc-windows-msvc.exe
+          Copy-Item $ff.FullName src-tauri/binaries/ffmpeg-x86_64-pc-windows-msvc.exe
       - run: npm ci
       - run: npm run tauri build -- --target x86_64-pc-windows-msvc
       - uses: softprops/action-gh-release@v2
