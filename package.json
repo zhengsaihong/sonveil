@@ -1,0 +1,16 @@
+{
+  "name": "sonveil",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Sonveil (揭声) - 本地批量提取视频首条音轨为 MP3 的轻量桌面工具",
+  "scripts": {
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.12.5"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.12.5",
+    "@tauri-apps/plugin-dialog": "^2.8.4"
+  }
+}

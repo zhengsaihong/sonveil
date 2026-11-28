@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sonveil · 揭声</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <div class="brand">
+        <img src="./logo.png" alt="" class="brand-logo" />
+        <div class="brand-meta">
+          <div class="title-row">
+            <h1>Sonveil</h1>
+            <span class="cn-name">揭声</span>
+          </div>
+          <p class="subtitle">抽出第一条音轨，存成 MP3</p>
+        </div>
+      </div>
+      <span id="ffmpeg-badge" class="badge badge-muted">检查 ffmpeg...</span>
+    </header>
+
+    <section class="toolbar">
+      <button id="folder-path" type="button" class="folder-path is-empty" title="选择文件夹">选择包含视频的文件夹</button>
+      <div class="actions">
+        <button id="pick-folder-btn" type="button" class="btn btn-ghost">选择</button>
+        <button id="refresh-btn" type="button" class="btn btn-ghost" disabled>重新扫描</button>
+        <button id="start-btn" type="button" class="btn btn-primary" disabled>开始提取</button>
+        <button id="stop-btn" type="button" class="btn btn-danger" disabled>停止</button>
+      </div>
+    </section>
+
+    <section class="stage">
+      <div class="stage-top">
+        <h2 id="status-text" class="status-text">请选择文件夹</h2>
+        <div class="stage-figures">
+          <span id="hero-meta" class="hero-meta"></span>
+          <span id="progress-text" class="progress-text">0 / 0</span>
+        </div>
+      </div>
+      <div class="progress-track">
+        <div id="progress-bar" class="progress-fill"></div>
+      </div>
+      <div id="current-file" class="current-file">只扫描这一层。结果写到该文件夹的 audio 目录，已有的 mp3 不会覆盖。</div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <span class="panel-title">这一层的视频</span>
+        <span class="counts">
+          待转换 <b id="pending-count">0</b>
+          <span class="sep">·</span>
+          完成 <b id="done-count">0</b>
+          <span class="sep">·</span>
+          失败 <b id="error-count">0</b>
+        </span>
+      </div>
+      <ul id="video-list" class="video-list">
+        <li class="empty-tip">尚未选择文件夹</li>
+      </ul>
+    </section>
+
+    <section id="error-panel" class="error-panel hidden">
+      <div class="panel-header">
+        <span class="panel-title">失败</span>
+      </div>
+      <ul id="error-list" class="error-list"></ul>
+    </section>
+  </main>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>
